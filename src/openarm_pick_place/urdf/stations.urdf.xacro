@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="openarm_pick_place_stations">
+  <!--
+    Visual + collision stations in the SAME frame as the OpenArm base.
+    Parent link must exist in the live TF tree (default: openarm_right_base_link).
+    This xacro is published by scene_publisher / robot_state_publisher as a separate
+    description, OR you can include it after the OpenArm robot in a combined URDF.
+  -->
+  <xacro:arg name="arm_base_frame" default="openarm_right_base_link"/>
+  <xacro:arg name="mesh_pkg" default="openarm_pick_place"/>
+
+  <!-- Anchor: fixed joint from arm base to a local "stations_root" -->
+  <link name="stations_root"/>
+  <joint name="arm_base_to_stations_root" type="fixed">
+    <parent link="$(arg arm_base_frame)"/>
+    <child link="stations_root"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:macro name="station_box" params="name xyz rpy mesh size_x size_y size_z">
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://$(arg mesh_pkg)/meshes/${mesh}" scale="1 1 1"/>
+        </geometry>
+        <material name="${name}_mat">
+          <color rgba="0.75 0.55 0.25 1"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${size_x} ${size_y} ${size_z}"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="stations_root"/>
+      <child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Matches config/stations.yaml -->
+  <xacro:station_box name="pick_station" xyz="0.35 -0.22 0.02" rpy="0 0 0"
+                     mesh="pick_station.stl" size_x="0.20" size_y="0.20" size_z="0.04"/>
+  <xacro:station_box name="place_station" xyz="0.35 0.18 0.02" rpy="0 0 0"
+                     mesh="place_station.stl" size_x="0.20" size_y="0.20" size_z="0.04"/>
+  <xacro:station_box name="fixture_rack" xyz="0.35 -0.22 0.10" rpy="0 0 0"
+                     mesh="fixture_rack.stl" size_x="0.08" size_y="0.08" size_z="0.12"/>
+  <xacro:station_box name="sample_block" xyz="0.35 -0.22 0.19" rpy="0 0 0"
+                     mesh="sample_block.stl" size_x="0.04" size_y="0.04" size_z="0.06"/>
+</robot>

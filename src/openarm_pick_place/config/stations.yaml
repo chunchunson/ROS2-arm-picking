@@ -1,0 +1,94 @@
+# Shared coordinate frame for structure + robot.
+# All station poses below are relative to arm_base_frame.
+#
+# OpenArm v2.0 right arm (default for this demo):
+#   arm_base_frame: openarm_right_base_frame_name below
+# EE link used for MoveIt pose goals: openarm_right_ee_base_link
+# Planning group: right_arm
+
+arm_base_frame: openarm_right_base_link
+ee_link: openarm_right_ee_base_link
+planning_group: right_arm
+planning_frame: openarm_right_base_link
+
+# Gripper (ros2_control FollowJointTrajectory)
+gripper_action: /right_gripper_controller/follow_joint_trajectory
+gripper_joint: openarm_right_finger_joint1
+gripper_open: 0.04
+gripper_closed: 0.0
+
+# Task timing
+wait_after_place_sec: 2.0
+pipeline_id: ompl
+planning_time: 10.0
+max_velocity_scaling: 0.3
+max_acceleration_scaling: 0.3
+
+
+# If true, pick/place motions use joint_targets (always reachable).
+# Cartesian poses below remain the CAD/shared-frame table; switch this
+# to false after you measure reachable EE poses in RViz.
+use_joint_targets: true
+
+# 7 joints: openarm_{side}_joint1 .. joint7 (radians). Within official v2 limits.
+joint_targets:
+  approach_a: [-0.50, 0.25, 0.0, 1.35, 0.0, 0.30, 0.0]
+  pick_a:     [-0.50, 0.25, 0.0, 1.15, 0.0, 0.40, 0.0]
+  approach_b: [ 0.55, 0.25, 0.0, 1.35, 0.0, 0.30, 0.0]
+  place_b:    [ 0.55, 0.25, 0.0, 1.15, 0.0, 0.40, 0.0]
+
+# --- Pose table (meters / radians), relative to arm_base_frame ---
+# Convention: x forward, y left, z up (ROS REP-103 in the base frame).
+# Orientation: rpy of the EE. Default tip-down-ish for a top grasp.
+# These are conservative reachable targets for OpenArm v2.0 right arm;
+# tune after you measure your CAD stations or after a first RViz plan.
+
+poses:
+  home:
+    # Named SRDF group state "home" is preferred; this is a joint fallback.
+    use_named_state: home
+
+  approach_a:
+    xyz: [0.35, -0.22, 0.28]
+    rpy: [3.1416, 0.0, 0.0]
+
+  pick_a:
+    xyz: [0.35, -0.22, 0.16]
+    rpy: [3.1416, 0.0, 0.0]
+
+  approach_b:
+    xyz: [0.35, 0.18, 0.28]
+    rpy: [3.1416, 0.0, 0.0]
+
+  place_b:
+    xyz: [0.35, 0.18, 0.16]
+    rpy: [3.1416, 0.0, 0.0]
+
+# Collision / visual station geometry relative to arm_base_frame.
+# Mesh files are in package share/meshes (simple boxes; replace with CAD STL/STEP exports).
+stations:
+  pick_station:
+    mesh: pick_station.stl
+    # Pedestal top surface under pick_a; mesh origin at box center.
+    xyz: [0.35, -0.22, 0.02]
+    rpy: [0.0, 0.0, 0.0]
+    size: [0.20, 0.20, 0.04]   # used if publishing as solid primitive instead of mesh
+
+  place_station:
+    mesh: place_station.stl
+    xyz: [0.35, 0.18, 0.02]
+    rpy: [0.0, 0.0, 0.0]
+    size: [0.20, 0.20, 0.04]
+
+  fixture_rack:
+    # Clampable rack sitting on the pick station (sample sits in it).
+    mesh: fixture_rack.stl
+    xyz: [0.35, -0.22, 0.10]
+    rpy: [0.0, 0.0, 0.0]
+    size: [0.08, 0.08, 0.12]
+
+  sample_block:
+    mesh: sample_block.stl
+    xyz: [0.35, -0.22, 0.19]
+    rpy: [0.0, 0.0, 0.0]
+    size: [0.04, 0.04, 0.06]
