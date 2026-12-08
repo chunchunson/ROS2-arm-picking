@@ -57,7 +57,7 @@ def generate_launch_description():
             {
                 "stations_file": stations_file,
                 "use_primitives": True,
-                "publish_period_sec": 2.0,
+                "publish_period_sec": 10.0,
             }
         ],
     )

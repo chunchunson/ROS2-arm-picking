@@ -32,7 +32,7 @@ use_joint_targets: true
 
 # 7 joints: openarm_{side}_joint1 .. joint7 (radians). Within official v2 limits.
 joint_targets:
-  approach_a: [-0.50, 0.25, 0.0, 1.35, 0.0, 0.30, 0.0]
+  approach_a: [-0.30, 0.25, 0.0, 1.35, 0.0, 0.30, 0.0]
   pick_a:     [-0.50, 0.25, 0.0, 1.15, 0.0, 0.40, 0.0]
   approach_b: [ 0.55, 0.25, 0.0, 1.35, 0.0, 0.30, 0.0]
   place_b:    [ 0.55, 0.25, 0.0, 1.15, 0.0, 0.40, 0.0]
