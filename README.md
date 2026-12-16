@@ -29,7 +29,8 @@ src/
 | [dual_arm_executor.py](src/openarm_bimanual_traj/openarm_bimanual_traj/dual_arm_executor.py) | 双臂共享未来时间戳（`header.stamp`）同步派发、单臂异常跨臂 Cancel 联锁、v2 镜像夹爪控制 |
 | [scene_manager.py](src/openarm_bimanual_traj/openarm_bimanual_traj/scene_manager.py) | `world` 坐标系静态场景发布与 `SceneHelper`（支持物体添加、移除、左右手附着/交接转移） |
 | [trajectory_visualizer.py](src/openarm_bimanual_traj/openarm_bimanual_traj/trajectory_visualizer.py) | 实时绘制左右抓点、双手中点 3D 轨迹与双手连线；内置 `PlannedPathPublisher` 供任务节点绘制参考路径 |
-| [tasks/demo_sync_test.py](src/openarm_bimanual_traj/openarm_bimanual_traj/tasks/demo_sync_test.py) | Phase 1 同步验证脚本（FK 精度核对 + 14-DOF 碰撞校验 + 对称双臂同步运动） |
+| [tasks/demo_sync_test.py](src/openarm_bimanual_traj/openarm_bimanual_traj/tasks/demo_sync_test.py) | Phase 1 同步验证脚本（FK 精度核对 + 14-DOF 碰撞校验 + 对称双臂同步运动 + 夹爪开合一次） |
+| [tasks/pick_place_left.py](src/openarm_bimanual_traj/openarm_bimanual_traj/tasks/pick_place_left.py) | 左臂抓取放置任务：7 个关键位姿 IK + 碰撞检查，抓起 `new_block` 并放到 `center_obstacle` 顶上（右臂保持 `hands_up`） |
 
 ---
 
@@ -104,7 +105,7 @@ ros2 run openarm_bimanual_traj demo_sync_test
 
 运行效果：
 - 自动核对解析 FK 与 MoveIt URDF `/compute_fk`（实测误差 `0.000 mm / 0.000 deg`），并校验关键帧碰撞与自碰撞余量；
-- 左右臂以共享时间戳执行 8 步同步开合夹爪与对称运动（`hands_up` ↔ `wide_ready` ↔ `center_high`）；
+- 左右臂以共享时间戳执行 6 步：张开夹爪 → `hands_up` → `wide`（左右张开）→ `center_high` → 回 `hands_up` → 闭合夹爪（夹爪开合一次）；
 - RViz2 中实时绘制 **青色（左抓点）**、**橙色（右抓点）**、**绿色（双手中点）** 3D 轨迹和 **洋红色（双手连线）**。
 
 清空 RViz 里的实时轨迹：
@@ -113,7 +114,45 @@ ros2 run openarm_bimanual_traj demo_sync_test
 ros2 service call /bimanual/clear_trails std_srvs/srv/Trigger "{}"
 ```
 
-### 2. 单臂 MoveIt 2 抓取放置演示
+### 2. 双臂框架下的左臂抓取放置（`pick_place_left`）
+
+在同一套 `bimanual_demo.launch.py` 仿真里，用左臂把 `new_block` 抓起来，放到 `center_obstacle` 顶上，右臂全程保持 `hands_up` 不动。
+
+```bash
+# 终端 1：启动仿真（若上一次已跑过任务，请先 Ctrl+C 停掉再重新启动，以复位场景）
+ros2 launch openarm_bimanual_traj bimanual_demo.launch.py
+
+# 终端 2：等 RViz 与控制器就绪后运行
+ros2 run openarm_bimanual_traj pick_place_left
+```
+
+场景准备（[bimanual_scene.yaml](src/openarm_bimanual_traj/config/bimanual_scene.yaml)）：
+- `left_station` 加高到顶面 `z = 0.37 m`，作为方块的底座；
+- `new_block` 属于 `movable_objects`（可被抓取/附着），中心 `[0.28, 0.24, 0.40]`，尺寸 `0.04 × 0.04 × 0.06 m`，`publish_on_startup: true`。
+
+任务流程与 7 个关键位姿（world 系，抓点位置，单位 m；偏航为绕 z 轴角度）：
+
+| 位姿 | xyz | 偏航 (rad) | 作用 |
+| --- | --- | --- | --- |
+| `pre_grasp` | `[0.22, 0.24, 0.46]` | 0.0 | 方块后上方，准备靠近 |
+| `grasp` | `[0.28, 0.24, 0.40]` | 0.0 | 抓点到方块中心，合夹爪 |
+| `lift` | `[0.28, 0.24, 0.52]` | 0.0 | 垂直抬起 |
+| `transit` | `[0.33, 0.10, 0.58]` | -0.4 | 向中间过渡 |
+| `pre_place` | `[0.35, 0.00, 0.56]` | -0.8 | `center_obstacle` 正上方 |
+| `place` | `[0.35, 0.00, 0.43]` | -0.8 | 放下（障碍顶面 0.40 + 方块半高 0.03） |
+| `retreat` | `[0.35, 0.00, 0.56]` | -0.8 | 松开后上抬撤离 |
+
+执行顺序：解析 IK 求 7 个关键帧并检查 → 张开左夹爪 → 回 `hands_up` → `pre_grasp` → `grasp` → 合夹爪 → `attach_box` 附着方块 → `lift` → `transit` → `pre_place` → `place` → 张夹爪 → `detach_object` 放回场景 → `retreat` → 回 `hands_up`。
+
+注意事项：
+- 左臂水平朝前时够不到中间的放置点，所以放置相关位姿让手向内偏航 `-0.8 rad`；抓取点抬到 `z = 0.40` 是因为更低的位置在 IK 可达性边缘。
+- `grasp` 位姿手指与方块接触，MoveIt 会报碰撞，属于预期；脚本对接触位姿（`grasp` / `place`）不会中止，其余位姿必须合法。
+- 位姿之间是关节空间插值，中间路径没有逐点碰撞检查，只检查了各关键帧。
+- Mock 硬件没有接触物理，夹爪合上时会穿过方块，仿真里属于正常现象。
+- 重新运行前需重启 launch：方块附着/放置后的场景状态不会自动复位。
+- `new_block` 属于可移动物体，RViz 里只有 MoveIt 场景中的碰撞体显示，没有 `rgba` 对应的彩色 Marker。
+
+### 3. 单臂 MoveIt 2 抓取放置演示
 
 ```bash
 # 终端 1：启动 MoveIt + 工位场景（可用 arm_type:=v1.0 切旧版）
@@ -125,7 +164,7 @@ ros2 run openarm_pick_place pick_place_node
 ros2 run openarm_pick_place pick_place_node --ros-args -p dry_run:=true -p skip_gripper:=true
 ```
 
-### 3. URDF 预览与最小轨迹测试
+### 4. URDF 预览与最小轨迹测试
 
 ```bash
 # 独立预览 URDF（可选 robot_preset:=v2/cell_bimanual 等）
@@ -145,7 +184,7 @@ flowchart LR
     HW["Mock / CAN-FD 硬件"]
     CTRL["ros2_control (100 Hz)<br/>双臂 & 双夹爪 JointTrajectoryController"]
     MG["move_group<br/>OMPL · KDL · PlanningScene"]
-    TASK["任务节点<br/>(demo_sync_test / pick_place_node)"]
+    TASK["任务节点<br/>(demo_sync_test / pick_place_left / pick_place_node)"]
     SCENE["场景节点<br/>(bimanual_scene_manager / scene_publisher)"]
     VIZ["trajectory_visualizer"]
     RV["RViz2"]
@@ -165,7 +204,7 @@ flowchart LR
 - **统一世界坐标系与镜像对称**：双臂场景统一在 `world` 下（[bimanual_scene.yaml](src/openarm_bimanual_traj/config/bimanual_scene.yaml)）。躯干安装点在 `y = ±0.030 m`，叠加上肩两关节偏移后双肩位于 `(0, ±0.1525, 0.697) m`。v2.0 左臂镜像了 1/2/3/5/6/7 关节（保留第 4 关节肘部符号），关节镜像系数为 `[-1, -1, -1, +1, -1, -1, -1]`。
 - **v2.0 旋转夹爪限位**：机械限位为右 `[-0.7854, 0]`、左 `[0, +0.7854]` rad。`DualArmExecutor` 默认用 `0.0 rad` 闭合、左 `+0.60 rad` / 右 `-0.60 rad` 打开。
 - **双臂同步触发**：向 `/left_joint_trajectory_controller/follow_joint_trajectory` 与 `/right_joint_trajectory_controller/follow_joint_trajectory` 同时下发带相同未来 `header.stamp` 的五次多项式轨迹，实测双臂完成偏差在 `1~2 ms` 级；任一臂拒绝、失败或超时会自动 Cancel 对侧。
-- **场景刷新策略**：`bimanual_scene_manager` 每 3 s 刷新静态物体（工作台、左右工位、中央障碍）与场景 Marker；可移动物体（如 `handover_block`）仅在启动时发布一次，防止后续任务附着转移时被定时覆盖。
+- **场景刷新策略**：`bimanual_scene_manager` 每 3 s 刷新静态物体（工作台、左右工位、中央障碍）与场景 Marker；可移动物体（如 `handover_block`、`new_block`）仅在启动后的前 3 个周期（约 0 / 3 / 6 s）发布，既避免 RViz 晚启动漏收，又防止后续任务附着转移时被定时覆盖。可移动物体只发布 MoveIt 碰撞体，不绘制彩色 Marker。
 
 ---
 

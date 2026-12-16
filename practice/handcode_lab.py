@@ -132,6 +132,31 @@ def my_ik_dls_right(
     null_gain: float = 0.08,
     max_iters: int = 120,
 ) -> Tuple[bool, np.ndarray, List[float]]:
+    # [第 3 关示范解答]
+    q = np.clip(
+        np.asarray(q_seed, dtype=float),
+        RIGHT_ARM_SPEC.lower_limits + 0.02,
+        RIGHT_ARM_SPEC.upper_limits - 0.02,
+    )
+    q_ref = np.asarray(q_seed,dtype=float)
+    hist:List[float]=[]
+    for _ in range(max_iters):
+        _,T_cur = my_fk_right(q)
+        err = pose_error_6d(T_cur,T_target)
+        pos_err = float(np.linalg.norm(err[:3]))
+        rot_err = float(np.linalg.norm(err[3:]))
+        hist.append(pos_err * 1000.0)
+        if pos_err < 5e-4 and rot_err < 3e-3:
+            return True, q, hist
+        J = my_jacobian_right(q)
+        J_pinv = J.T @ np.linalg.solve(J @ J.T + damping**2 * np.eye(6), np.eye(6))
+        dq_task = J_pinv @ err
+        dq_null = null_gain * ((np.eye(7) - J_pinv @ J) @ (q_ref - q))
+        dq = dq_task + dq_null
+        m = float(np.max(np.abs(dq)))
+        if m > 0.25:
+            dq *= 0.25 / m
+        q = np.clip(q + dq, RIGHT_ARM_SPEC.lower_limits + 0.02, RIGHT_ARM_SPEC.upper_limits - 0.02)
     """
     输入:
         T_target: 4x4 目标抓点位姿（world 坐标系）

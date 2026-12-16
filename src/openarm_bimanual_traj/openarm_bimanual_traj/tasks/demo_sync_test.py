@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-Phase 1 Verification Demo: Synchronized Dual-Arm Motion & Kinematics Self-Check.
+Phase 1 Demo: 双臂左右运动一遍 + 夹爪开合一次。
 
-Verifies:
-  1. Action servers for both arms & both grippers are active.
-  2. Analytical OpenArmV2Kinematics matches MoveIt's /compute_fk (URDF ground truth).
-  3. Mirrored v2.0 pinch grippers open & close synchronously.
-  4. Left & right arms execute strictly time-synchronized symmetric motions in 'world'
-     frame while drawing live 3D trails in RViz.
+流程:
+  1. 等待双臂/夹爪 FollowJointTrajectory action 就绪
+  2. （可选）解析 FK vs MoveIt FK 交叉校验
+  3. IK 求左右张开 / 中间抬高关键帧，并做双臂合法性检查
+  4. 执行: 张开夹爪 → hands_up → 左右张开 → 向中间 → 回 hands_up → 闭合夹爪
 """
 
 from __future__ import annotations
@@ -88,17 +87,16 @@ def run_demo(node: Node) -> int:
             node.get_logger().error(f"Aborting: keyframe '{label}' failed validity check.")
             return 3
 
-    node.get_logger().info("===== Phase 1 Sync Test START =====")
+    node.get_logger().info("===== Left-Right + Gripper Demo START =====")
 
+    # 左右运动一遍 + 夹爪开合一次（开→动→合）
     steps = [
         ("1. Open both grippers", lambda: executor.set_grippers(left_open=True, right_open=True)),
         ("2. Sync move -> hands_up", lambda: executor.move_to_joints_sync(q_hands_up, q_hands_up, duration_sec=2.5)),
-        ("3. Sync move -> wide_ready", lambda: executor.move_to_joints_sync(q_wide_l, q_wide_r, duration_sec=2.5)),
-        ("4. Close both grippers", lambda: executor.set_grippers(left_open=False, right_open=False)),
-        ("5. Sync move -> center_high", lambda: executor.move_to_joints_sync(q_high_l, q_high_r, duration_sec=2.5)),
-        ("6. Sync move -> wide_ready", lambda: executor.move_to_joints_sync(q_wide_l, q_wide_r, duration_sec=2.5)),
-        ("7. Open both grippers", lambda: executor.set_grippers(left_open=True, right_open=True)),
-        ("8. Sync return -> hands_up", lambda: executor.move_to_joints_sync(q_hands_up, q_hands_up, duration_sec=2.5)),
+        ("3. Sync move -> wide (left-right spread)", lambda: executor.move_to_joints_sync(q_wide_l, q_wide_r, duration_sec=2.5)),
+        ("4. Sync move -> center_high", lambda: executor.move_to_joints_sync(q_high_l, q_high_r, duration_sec=2.5)),
+        ("5. Sync return -> hands_up", lambda: executor.move_to_joints_sync(q_hands_up, q_hands_up, duration_sec=2.5)),
+        ("6. Close both grippers", lambda: executor.set_grippers(left_open=False, right_open=False)),
     ]
 
     for title, action in steps:
@@ -107,7 +105,7 @@ def run_demo(node: Node) -> int:
             node.get_logger().error(f"Step failed: {title}")
             return 4
 
-    node.get_logger().info("===== Phase 1 Sync Test PASSED =====")
+    node.get_logger().info("===== Left-Right + Gripper Demo PASSED =====")
     return 0
 
 

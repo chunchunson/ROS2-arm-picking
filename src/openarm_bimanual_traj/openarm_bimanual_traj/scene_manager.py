@@ -233,7 +233,7 @@ class BimanualSceneManager(Node):
         self._marker_pub = self.create_publisher(MarkerArray, "/bimanual_scene_markers", 10)
         self._tf_broadcaster = StaticTransformBroadcaster(self)
 
-        self._published_movable_once = False
+        self._movable_publish_count = 0
         self._publish_static_tfs()
         self._publish_all()
         self._timer = self.create_timer(period, self._publish_all)
@@ -297,8 +297,8 @@ class BimanualSceneManager(Node):
             markers.markers.append(self._make_marker(idx, name, spec, stamp))
             idx += 1
 
-        # Publish initial movable objects only once so task scripts can freely move/attach them later
-        if not self._published_movable_once:
+        # Publish initial movable objects only the first few cycles so task scripts can freely move/attach them later
+        if self._movable_publish_count < 3:
             for name, spec in self.cfg.get("movable_objects", {}).items():
                 if not spec.get("publish_on_startup", False):
                     continue
@@ -312,7 +312,7 @@ class BimanualSceneManager(Node):
                 )
                 scene.world.collision_objects.append(co)
                 self._co_pub.publish(co)
-            self._published_movable_once = True
+            self._movable_publish_count += 1
 
         self._scene_pub.publish(scene)
         self._marker_pub.publish(markers)

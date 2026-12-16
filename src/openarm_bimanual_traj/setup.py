@@ -27,6 +27,7 @@ setup(
             "bimanual_scene_manager = openarm_bimanual_traj.scene_manager:main",
             "trajectory_visualizer = openarm_bimanual_traj.trajectory_visualizer:main",
             "demo_sync_test = openarm_bimanual_traj.tasks.demo_sync_test:main",
+            "pick_place_left = openarm_bimanual_traj.tasks.pick_place_left:main",
         ],
     },
 )

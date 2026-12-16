@@ -20,9 +20,9 @@ static_objects:
 
   left_station:
     shape: box
-    xyz: [0.33, 0.24, 0.295]
+    xyz: [0.33, 0.24, 0.325]
     rpy: [0.0, 0.0, 0.0]
-    size: [0.14, 0.14, 0.03]   # top surface at z = 0.31 m
+    size: [0.14, 0.14, 0.09]   # top surface at z = 0.37 m
     rgba: [0.15, 0.65, 0.85, 0.95]
 
   right_station:
@@ -39,6 +39,7 @@ static_objects:
     rpy: [0.0, 0.0, 0.0]
     size: [0.08, 0.08, 0.12]   # top at z = 0.40 m
     rgba: [0.85, 0.22, 0.22, 0.92]
+
 
 # Movable payload objects (can be attached/detached to left or right EE in tasks)
 movable_objects:
@@ -59,3 +60,12 @@ movable_objects:
     size: [0.04, 0.04, 0.06]
     rgba: [0.95, 0.82, 0.15, 0.95]
     publish_on_startup: true
+
+  new_block:
+    shape: box
+    xyz: [0.28, 0.24, 0.40]
+    rpy: [0.0, 0.0, 0.0]
+    size: [0.04, 0.04, 0.06]
+    rgba: [0.85, 0.1, 0.1, 0.95]
+    publish_on_startup: true
+
