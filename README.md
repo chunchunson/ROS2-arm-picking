@@ -7,8 +7,7 @@
 - **`openarm_pick_place`**：基于 MoveIt 2 的单臂闭环抓取放置示例与工位碰撞场景
 - **`openarm_motion`**：最简关节轨迹 Action 连通性测试脚本
 
-
-ROS2-arm-picking/assets/Kooha-2026-12-25-23-26-27.webm
+[左臂抓取放置演示视频](assets/Kooha-2026-12-25-23-26-27.webm)
 
 ---
 
