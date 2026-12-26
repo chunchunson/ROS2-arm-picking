@@ -1,4 +1,3 @@
-[vedio.webm](https://github.com/user-attachments/assets/2d06bc43-a007-40ac-a6ec-37873f8237f7)
 # ROS2-arm-picking
 
 基于 **ROS 2 Humble** 与 **OpenArm v2.0 双臂（2×7 DOF + 旋转式 Pinch Gripper）** 的机械臂运动控制、抓取放置与双臂协同轨迹规划工作空间。
