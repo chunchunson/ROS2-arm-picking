@@ -1,3 +1,4 @@
+[vedio.webm](https://github.com/user-attachments/assets/2d06bc43-a007-40ac-a6ec-37873f8237f7)
 # ROS2-arm-picking
 
 基于 **ROS 2 Humble** 与 **OpenArm v2.0 双臂（2×7 DOF + 旋转式 Pinch Gripper）** 的机械臂运动控制、抓取放置与双臂协同轨迹规划工作空间。
@@ -7,7 +8,7 @@
 - **`openarm_pick_place`**：基于 MoveIt 2 的单臂闭环抓取放置示例与工位碰撞场景
 - **`openarm_motion`**：最简关节轨迹 Action 连通性测试脚本
 
-[左臂抓取放置演示视频](assets/Kooha-2026-12-25-23-26-27.webm)
+[vedio.webm](https://github.com/user-attachments/assets/f697cd1d-90e2-4464-a83a-976335e84d1f)
 
 ---
 
